@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="TRPG" />
+<meta name="theme-color" content="#0d0d0d" />
+<link rel="manifest" href="manifest.json" />
+<title>TRPG Helper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0d0d0d; --bg2:#161616; --bg3:#1f1f1f; --bg4:#2a2a2a;
+    --line:#2e2e2e; --line2:#3a3a3a;
+    --text:#f0ede8; --text2:#8a8580; --text3:#555;
+    --accent:#e8d5a3; --accent2:#c4a96b;
+    --red:#c0392b; --orange:#c8890a; --green:#2d8a4e; --blue:#2471a3;
+    --radius:12px; --radius-sm:8px;
+    --mono:'Space Mono',monospace; --sans:'Noto Sans KR',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  #app{display:flex;flex-direction:column;height:100%;height:100dvh;}
+  #header{padding:16px 20px 12px;padding-top:max(16px,env(safe-area-inset-top));background:var(--bg);border-bottom:0.5px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  #header h1{font-family:var(--mono);font-size:15px;color:var(--accent);letter-spacing:.1em;}
+  #content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+  #nav{display:flex;background:var(--bg);border-top:0.5px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom));flex-shrink:0;}
+  .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border:none;background:none;color:var(--text3);font-size:10px;font-family:var(--sans);cursor:pointer;transition:color .15s;}
+  .nav-btn.active{color:var(--accent);}
+  .nav-btn svg{width:22px;height:22px;}
+  .panel{display:none;padding:20px;}.panel.active{display:block;}
+  .section-title{font-size:11px;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;margin-bottom:12px;font-family:var(--mono);}
+
+  /* DICE */
+  .die-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;}
+  .die-btn{padding:14px 0;border:0.5px solid var(--line2);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text2);font-family:var(--mono);font-size:13px;cursor:pointer;transition:all .15s;}
+  .die-btn.active{border-color:var(--accent2);background:#1e1a10;color:var(--accent);}
+  .die-btn:active{transform:scale(.94);}
+  .custom-row{display:flex;gap:8px;margin-bottom:20px;}
+  .custom-row input{flex:1;background:var(--bg2);border:0.5px solid var(--line2);border-radius:var(--radius-sm);color:var(--text);font-family:var(--mono);font-size:14px;padding:12px 14px;}
+  .custom-row input::placeholder{color:var(--text3);}
+  .custom-row button{padding:12px 16px;background:var(--bg3);border:0.5px solid var(--line2);border-radius:var(--radius-sm);color:var(--text2);font-family:var(--mono);font-size:13px;cursor:pointer;white-space:nowrap;}
+  .controls-row{display:flex;gap:10px;margin-bottom:20px;}
+  .control-box{flex:1;background:var(--bg2);border:0.5px solid var(--line);border-radius:var(--radius-sm);padding:12px;}
+  .control-label{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:.08em;margin-bottom:8px;}
+  .stepper{display:flex;align-items:center;justify-content:space-between;}
+  .step-btn{width:32px;height:32px;background:var(--bg3);border:0.5px solid var(--line2);border-radius:6px;color:var(--text);font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .step-btn:active{transform:scale(.9);}
+  .step-val{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--text);}
+  .mod-input{width:100%;background:var(--bg3);border:0.5px solid var(--line2);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:18px;font-weight:700;text-align:center;padding:4px 0;}
+  .roll-btn{width:100%;padding:16px;background:var(--accent2);border:none;border-radius:var(--radius);color:#0d0d0d;font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.08em;cursor:pointer;margin-bottom:20px;transition:all .15s;}
+  .roll-btn:active{transform:scale(.97);opacity:.9;}
+  .result-box{background:var(--bg2);border:0.5px solid var(--line2);border-radius:var(--radius);padding:24px 20px;text-align:center;margin-bottom:20px;display:none;}
+  .result-num{font-family:var(--mono);font-size:56px;font-weight:700;color:var(--accent);line-height:1;}
+  .result-sub{font-family:var(--mono);font-size:12px;color:var(--text3);margin-top:8px;}
+  @keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+  .result-num.pop{animation:pop .35s cubic-bezier(.34,1.56,.64,1);}
+  .history-list{display:flex;flex-direction:column;gap:6px;}
+  .hist-item{display:flex;justify-content:space-between;align-items:center;background:var(--bg2);border-radius:var(--radius-sm);padding:10px 14px;}
+  .hist-label{font-family:var(--mono);font-size:12px;color:var(--text3);}
+  .hist-val{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text);}
+
+  /* CHARS */
+  .char-list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+  .char-card{background:var(--bg2);border:0.5px solid var(--line2);border-radius:var(--radius);padding:16px;}
+  .char-card-top{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+  .char-avatar{width:40px;height:40px;border-radius:50%;background:#1e1a10;border:1px solid var(--accent2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:var(--accent);flex-shrink:0;}
+  .char-info{flex:1;min-width:0;}
+  .char-name-txt{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .char-cls-txt{font-size:12px;color:var(--text3);}
+  .char-pool{font-family:var(--mono);font-size:11px;color:var(--text3);background:var(--bg3);border-radius:6px;padding:3px 8px;flex-shrink:0;}
+  .stat-bars{display:flex;flex-direction:column;gap:7px;margin-bottom:12px;}
+  .sbar-row{display:flex;align-items:center;gap:10px;}
+  .sbar-label{font-size:11px;color:var(--text3);min-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sbar-track{flex:1;height:4px;background:var(--bg4);border-radius:99px;overflow:hidden;}
+  .sbar-fill{height:100%;border-radius:99px;background:var(--accent2);transition:width .3s;}
+  .sbar-val{font-family:var(--mono);font-size:11px;color:var(--text2);min-width:20px;text-align:right;}
+
+  /* Card action buttons */
+  .char-actions{display:flex;gap:8px;}
+  .card-btn{flex:1;padding:9px 0;border-radius:var(--radius-sm);font-size:13px;font-family:var(--sans);cursor:pointer;text-align:center;border:0.5px solid var(--line2);background:var(--bg3);color:var(--text2);}
+  .card-btn:active{opacity:.7;}
+  .card-btn.event-btn{background:#1a1208;border-color:#6b4f1a;color:var(--accent);}
+
+  .add-char-btn{width:100%;padding:14px;border:0.5px dashed var(--line2);border-radius:var(--radius);background:none;color:var(--text3);font-family:var(--sans);font-size:14px;cursor:pointer;}
+  .add-char-btn:active{opacity:.6;}
+
+  /* GENERIC SHEET */
+  .sheet{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;pointer-events:none;}
+  .sheet-overlay{position:absolute;inset:0;background:rgba(0,0,0,.7);opacity:0;transition:opacity .3s;}
+  .sheet-panel{position:absolute;bottom:0;left:0;right:0;max-height:92dvh;background:var(--bg2);border-radius:20px 20px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .35s cubic-bezier(.32,.72,0,1);}
+  .sheet.open{pointer-events:all;}
+  .sheet.open .sheet-overlay{opacity:1;}
+  .sheet.open .sheet-panel{transform:translateY(0);}
+  .sheet-handle{width:36px;height:4px;background:var(--line2);border-radius:99px;margin:12px auto 0;flex-shrink:0;}
+  .sheet-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 0;flex-shrink:0;}
+  .sheet-title{font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:.08em;}
+  .sheet-close{width:28px;height:28px;background:var(--bg3);border:0.5px solid var(--line2);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);font-size:16px;border:none;}
+  .sheet-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 20px;}
+  .sheet-footer{padding:12px 20px;padding-bottom:max(16px,env(safe-area-inset-bottom));border-top:0.5px solid var(--line);display:flex;gap:8px;flex-shrink:0;}
+
+  /* Editor fields */
+  .field-group{margin-bottom:16px;}
+  .field-label{font-size:11px;color:var(--text3);font-family:var(--mono);letter-spacing:.08em;margin-bottom:6px;}
+  .field-input{width:100%;background:var(--bg3);border:0.5px solid var(--line2);border-radius:var(--radius-sm);color:var(--text);font-family:var(--sans);font-size:15px;padding:12px 14px;}
+  .field-input::placeholder{color:var(--text3);}
+  textarea.field-input{resize:none;min-height:72px;}
+  .pool-bar-wrap{background:var(--bg3);border:0.5px solid var(--line2);border-radius:var(--radius-sm);padding:14px;margin-bottom:16px;}
+  .pool-bar-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .pool-bar-info{display:flex;flex-direction:column;gap:2px;}
+  .pool-bar-label{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:.08em;}
+  .pool-bar-nums{font-family:var(--mono);font-size:13px;}
+  .pool-used-n{font-weight:700;color:var(--text);}
+  .pool-sep{color:var(--text3);margin:0 2px;}
+  .pool-total-n{color:var(--text3);}
+  .pool-rem{font-family:var(--mono);font-size:12px;font-weight:700;}
+  .pool-rem.ok{color:var(--green);}.pool-rem.warn{color:var(--orange);}.pool-rem.over{color:var(--red);}
+  .pool-max-ctrl{display:flex;align-items:center;gap:6px;}
+  .pool-max-label{font-size:10px;color:var(--text3);font-family:var(--mono);}
+  .pool-max-input{width:64px;background:var(--bg4);border:0.5px solid var(--line2);border-radius:6px;color:var(--accent);font-family:var(--mono);font-size:15px;font-weight:700;text-align:center;padding:6px 4px;}
+  .pool-track{height:6px;background:var(--bg4);border-radius:99px;overflow:hidden;}
+  .pool-fill{height:100%;border-radius:99px;background:var(--accent2);transition:width .2s;}
+  .pool-fill.warn{background:var(--orange);}.pool-fill.over{background:var(--red);}
+  .stat-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+  .stat-row{display:flex;align-items:center;background:var(--bg3);border:0.5px solid var(--line2);border-radius:var(--radius-sm);overflow:hidden;}
+  .sr-name{flex:1;border:none;background:none;color:var(--text);font-family:var(--sans);font-size:14px;padding:12px 12px;min-width:0;}
+  .sr-name::placeholder{color:var(--text3);}
+  .sr-divider{width:0.5px;background:var(--line);align-self:stretch;flex-shrink:0;}
+  .sr-stepper{display:flex;align-items:center;flex-shrink:0;}
+  .sr-btn{width:38px;height:44px;border:none;background:none;color:var(--text2);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .1s;}
+  .sr-btn:active:not(:disabled){background:var(--bg4);}
+  .sr-btn:disabled{opacity:.2;}
+  .sr-num{font-family:var(--mono);font-size:16px;font-weight:700;min-width:32px;text-align:center;color:var(--text);}
+  .sr-del{width:38px;height:44px;border:none;background:none;color:var(--text3);font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .sr-del:active{color:var(--red);}
+  .add-stat-btn{width:100%;padding:11px;border:0.5px dashed var(--line2);border-radius:var(--radius-sm);background:none;color:var(--text3);font-family:var(--sans);font-size:13px;cursor:pointer;margin-bottom:16px;}
+  .over-msg{font-size:12px;color:var(--red);font-family:var(--mono);text-align:center;padding:6px 0;display:none;}
+  .btn-save{flex:1;padding:14px;background:var(--accent2);border:none;border-radius:var(--radius-sm);color:#0d0d0d;font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:.06em;cursor:pointer;}
+  .btn-cancel{padding:14px 16px;background:none;border:0.5px solid var(--line2);border-radius:var(--radius-sm);color:var(--text2);font-family:var(--sans);font-size:14px;cursor:pointer;}
+  .btn-delete{padding:14px 16px;background:none;border:0.5px solid var(--line2);border-radius:var(--radius-sm);color:var(--red);font-family:var(--sans);font-size:14px;cursor:pointer;}
+
+  /* EVENT SHEET */
+  .ev-char-info{display:flex;align-items:center;gap:12px;background:var(--bg3);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:16px;}
+  .ev-avatar{width:36px;height:36px;border-radius:50%;background:#1e1a10;border:1px solid var(--accent2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;color:var(--accent);flex-shrink:0;}
+  .ev-name{font-size:14px;font-weight:700;}
+  .ev-cls{font-size:12px;color:var(--text3);}
+
+  .ev-type-row{display:flex;gap:8px;margin-bottom:16px;}
+  .ev-type-btn{flex:1;padding:12px;border-radius:var(--radius-sm);font-size:13px;font-family:var(--sans);cursor:pointer;text-align:center;border:0.5px solid var(--line2);background:var(--bg3);color:var(--text2);transition:all .15s;}
+  .ev-type-btn.sel-dmg{background:#1a0a0a;border-color:#7a2020;color:#e87070;}
+  .ev-type-btn.sel-buff{background:#0a1a0e;border-color:#1a6b32;color:#70e898;}
+  .ev-type-btn.sel-debuff{background:#101018;border-color:#2a2a7a;color:#8080e8;}
+  .ev-type-btn.sel-custom{background:#1a1208;border-color:#6b4f1a;color:var(--accent);}
+
+  .ev-stat-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
+  .ev-stat-item{display:flex;align-items:center;gap:12px;background:var(--bg3);border:0.5px solid var(--line2);border-radius:var(--radius-sm);padding:12px 14px;cursor:pointer;transition:all .15s;}
+  .ev-stat-item.selected{border-color:var(--accent2);background:#1e1a10;}
+  .ev-stat-name{flex:1;font-size:14px;}
+  .ev-stat-cur{font-family:var(--mono);font-size:13px;color:var(--text3);}
+  .ev-stat-after{font-family:var(--mono);font-size:13px;font-weight:700;}
+  .ev-stat-after.pos{color:#70e898;}.ev-stat-after.neg{color:#e87070;}.ev-stat-after.neut{color:var(--text2);}
+
+  .ev-amount-wrap{background:var(--bg3);border:0.5px solid var(--line2);border-radius:var(--radius-sm);padding:16px;margin-bottom:12px;}
+  .ev-amount-label{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:.08em;margin-bottom:10px;}
+  .ev-presets{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+  .ev-preset{padding:8px 14px;border-radius:var(--radius-sm);border:0.5px solid var(--line2);background:var(--bg4);font-family:var(--mono);font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s;}
+  .ev-preset:active{transform:scale(.94);}
+  .ev-preset.dmg{color:#e87070;border-color:#7a2020;background:#1a0a0a;}
+  .ev-preset.buff{color:#70e898;border-color:#1a6b32;background:#0a1a0e;}
+  .ev-amount-stepper{display:flex;align-items:center;justify-content:center;gap:20px;}
+  .ev-step-btn{width:44px;height:44px;background:var(--bg4);border:0.5px solid var(--line2);border-radius:var(--radius-sm);color:var(--text);font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:var(--mono);}
+  .ev-step-btn:active{transform:scale(.9);}
+  .ev-amount-val{font-family:var(--mono);font-size:32px;font-weight:700;min-width:60px;text-align:center;}
+  .ev-amount-val.pos{color:#70e898;}.ev-amount-val.neg{color:#e87070;}.ev-amount-val.zero{color:var(--text3);}
+
+  .ev-log{margin-top:16px;}
+  .ev-log-title{font-size:11px;color:var(--text3);font-family:var(--mono);letter-spacing:.08em;margin-bottom:8px;}
+  .ev-log-list{display:flex;flex-direction:column;gap:5px;max-height:140px;overflow-y:auto;}
+  .ev-log-item{display:flex;justify-content:space-between;align-items:center;background:var(--bg3);border-radius:6px;padding:7px 12px;font-size:12px;}
+  .ev-log-desc{color:var(--text3);}
+  .ev-log-val{font-family:var(--mono);font-weight:700;}
+  .ev-log-val.pos{color:#70e898;}.ev-log-val.neg{color:#e87070;}.ev-log-val.neut{color:var(--text2);}
+  @keyframes flash-green{0%,100%{background:var(--bg3)}50%{background:#0d2e16}}
+  @keyframes flash-red{0%,100%{background:var(--bg3)}50%{background:#2e0d0d}}
+  .flash-pos{animation:flash-green .4s ease;}
+  .flash-neg{animation:flash-red .4s ease;}
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+  input{outline:none;}textarea{outline:none;}
+  :focus-visible{outline:2px solid var(--accent2);outline-offset:2px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>⚔ TRPG HELPER</h1>
+    <span style="font-size:11px;color:var(--text3);font-family:var(--mono)">자체 규칙</span>
+  </div>
+  <div id="content">
+    <!-- DICE -->
+    <div class="panel active" id="panel-dice">
+      <div class="section-title">주사위 선택</div>
+      <div class="die-grid">
+        <button class="die-btn active" onclick="selectDie(4,this)">D4</button>
+        <button class="die-btn" onclick="selectDie(6,this)">D6</button>
+        <button class="die-btn" onclick="selectDie(8,this)">D8</button>
+        <button class="die-btn" onclick="selectDie(10,this)">D10</button>
+        <button class="die-btn" onclick="selectDie(12,this)">D12</button>
+        <button class="die-btn" onclick="selectDie(20,this)">D20</button>
+        <button class="die-btn" onclick="selectDie(100,this)">D%</button>
+        <button class="die-btn" onclick="selectCustomDie()" id="custom-apply-btn">입력</button>
+      </div>
+      <div class="custom-row">
+        <input type="number" id="custom-sides" placeholder="면 수 직접 입력" min="2" max="9999" />
+        <button onclick="selectCustomDie()">적용</button>
+      </div>
+      <div class="controls-row">
+        <div class="control-box">
+          <div class="control-label">개수</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="changeCount(-1)">−</button>
+            <span class="step-val" id="dice-count">1</span>
+            <button class="step-btn" onclick="changeCount(1)">+</button>
+          </div>
+        </div>
+        <div class="control-box">
+          <div class="control-label">수정치</div>
+          <div class="stepper">
+            <input class="mod-input" type="number" id="modifier" value="0" />
+          </div>
+        </div>
+      </div>
+      <button class="roll-btn" onclick="rollDice()">🎲 ROLL</button>
+      <div class="result-box" id="result-box">
+        <div class="result-num" id="result-num">—</div>
+        <div class="result-sub" id="result-sub"></div>
+      </div>
+      <div class="section-title">최근 굴림</div>
+      <div class="history-list" id="hist-list">
+        <div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">아직 굴린 기록이 없어요</div>
+      </div>
+    </div>
+
+    <!-- CHARS -->
+    <div class="panel" id="panel-chars">
+      <div class="char-list" id="char-list">
+        <div style="text-align:center;padding:40px 20px;color:var(--text3);font-size:13px">캐릭터가 없어요<br>아래 버튼으로 추가해보세요</div>
+      </div>
+      <button class="add-char-btn" onclick="openEditor(null)">+ 캐릭터 추가</button>
+    </div>
+  </div>
+
+  <nav id="nav">
+    <button class="nav-btn active" onclick="switchTab('dice',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="2" y="2" width="20" height="20" rx="4"/>
+        <circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/>
+        <circle cx="16" cy="8" r="1.5" fill="currentColor" stroke="none"/>
+        <circle cx="8" cy="16" r="1.5" fill="currentColor" stroke="none"/>
+        <circle cx="16" cy="16" r="1.5" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+      </svg>
+      주사위
+    </button>
+    <button class="nav-btn" onclick="switchTab('chars',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="9" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/>
+        <path d="M3 20c0-3.3 2.7-6 6-6h0c3.3 0 6 2.7 6 6"/>
+        <path d="M17 11c2.2 0 4 1.8 4 4v1" stroke-linecap="round"/>
+      </svg>
+      캐릭터
+    </button>
+  </nav>
+</div>
+
+<!-- EDITOR SHEET -->
+<div class="sheet" id="editor-sheet">
+  <div class="sheet-overlay" onclick="closeEditor()"></div>
+  <div class="sheet-panel">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="editor-title">NEW CHARACTER</span>
+      <button class="sheet-close" onclick="closeEditor()">✕</button>
+    </div>
+    <div class="sheet-body" id="editor-body"></div>
+    <div class="sheet-footer" id="editor-footer"></div>
+  </div>
+</div>
+
+<!-- EVENT SHEET -->
+<div class="sheet" id="event-sheet">
+  <div class="sheet-overlay" onclick="closeEvent()"></div>
+  <div class="sheet-panel">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">⚡ EVENT</span>
+      <button class="sheet-close" onclick="closeEvent()">✕</button>
+    </div>
+    <div class="sheet-body" id="event-body"></div>
+    <div class="sheet-footer" id="event-footer"></div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let selectedDie=4, diceCount=1, rollHistory=[];
+let characters=JSON.parse(localStorage.getItem('trpg_chars')||'[]');
+let editorStats=[], editorPool=20, editingId=null;
+let eventLog=JSON.parse(localStorage.getItem('trpg_evlog')||'[]');
+
+// event sheet state
+let evCharId=null, evStatIdx=null, evAmount=1, evType='dmg';
+
+// ── DICE ──
+function selectDie(n,el){selectedDie=n;document.querySelectorAll('.die-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+function selectCustomDie(){const v=parseInt(document.getElementById('custom-sides').value);if(!v||v<2)return;selectedDie=v;document.querySelectorAll('.die-btn').forEach(b=>b.classList.remove('active'));const btn=document.getElementById('custom-apply-btn');btn.classList.add('active');btn.textContent='D'+v;}
+function changeCount(d){diceCount=Math.max(1,Math.min(20,diceCount+d));document.getElementById('dice-count').textContent=diceCount;}
+function rollDice(){
+  const mod=parseInt(document.getElementById('modifier').value)||0;
+  const rolls=Array.from({length:diceCount},()=>Math.floor(Math.random()*selectedDie)+1);
+  const total=rolls.reduce((a,b)=>a+b,0)+mod;
+  const box=document.getElementById('result-box'),numEl=document.getElementById('result-num');
+  box.style.display='block';
+  numEl.classList.remove('pop');void numEl.offsetWidth;numEl.classList.add('pop');
+  numEl.textContent=total;
+  const ms=mod!==0?(mod>0?'+'+mod:''+mod):'';
+  document.getElementById('result-sub').textContent=diceCount>1?`[${rolls.join(', ')}]${ms} = ${total}`:`D${selectedDie}${ms}`;
+  rollHistory.unshift({label:`${diceCount}D${selectedDie}${ms}`,total});
+  if(rollHistory.length>30)rollHistory.pop();
+  renderHistory();
+  if(navigator.vibrate)navigator.vibrate(30);
+}
+function renderHistory(){
+  const el=document.getElementById('hist-list');
+  if(!rollHistory.length){el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">아직 굴린 기록이 없어요</div>';return;}
+  el.innerHTML=rollHistory.map(r=>`<div class="hist-item"><span class="hist-label">${r.label}</span><span class="hist-val">${r.total}</span></div>`).join('');
+}
+
+// ── TABS ──
+function switchTab(tab,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  el.classList.add('active');
+  if(tab==='chars')renderChars();
+}
+
+// ── CHARS ──
+function saveChars(){localStorage.setItem('trpg_chars',JSON.stringify(characters));}
+function saveLog(){localStorage.setItem('trpg_evlog',JSON.stringify(eventLog));}
+
+function renderChars(){
+  const el=document.getElementById('char-list');
+  if(!characters.length){el.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--text3);font-size:13px">캐릭터가 없어요<br>아래 버튼으로 추가해보세요</div>';return;}
+  el.innerHTML=characters.map(c=>{
+    const initials=(c.name||'?').slice(0,2);
+    const used=c.stats.reduce((a,s)=>a+(parseInt(s.value)||0),0);
+    const pool=c.pool||1;
+    const bars=c.stats.map(s=>{
+      const v=parseInt(s.value)||0;
+      const pct=Math.min(100,Math.round((v/pool)*100));
+      return `<div class="sbar-row"><span class="sbar-label">${s.name||'—'}</span><div class="sbar-track"><div class="sbar-fill" style="width:${pct}%"></div></div><span class="sbar-val">${v}</span></div>`;
+    }).join('');
+    return `<div class="char-card">
+      <div class="char-card-top">
+        <div class="char-avatar">${initials}</div>
+        <div class="char-info"><div class="char-name-txt">${c.name}</div><div class="char-cls-txt">${c.cls||'직업 없음'}</div></div>
+        <div class="char-pool">${used}/${pool}pt</div>
+      </div>
+      <div class="stat-bars">${bars}</div>
+      <div class="char-actions">
+        <button class="card-btn event-btn" onclick="openEvent('${c.id}')">⚡ 이벤트</button>
+        <button class="card-btn" onclick="openEditor('${c.id}')">✏ 수정</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── EDITOR ──
+function getTotalUsed(){return editorStats.reduce((a,s)=>a+(parseInt(s.value)||0),0);}
+function getRemaining(){return editorPool-getTotalUsed();}
+function updatePoolUI(){
+  const used=getTotalUsed(),pool=editorPool,rem=pool-used;
+  const pct=pool>0?Math.min(100,Math.round((used/pool)*100)):0;
+  const fill=document.getElementById('e-pool-fill');if(!fill)return;
+  fill.style.width=pct+'%';
+  fill.className='pool-fill'+(rem<0?' over':rem<=pool*.2?' warn':'');
+  document.getElementById('e-pool-used').textContent=used;
+  document.getElementById('e-pool-total').textContent=pool;
+  const remEl=document.getElementById('e-pool-rem');
+  remEl.textContent=rem>=0?'+'+rem+' 남음':rem+' 초과';
+  remEl.className='pool-rem '+(rem<0?'over':rem===0?'ok':rem<=pool*.2?'warn':'ok');
+  document.getElementById('e-over-msg').style.display=rem<0?'block':'none';
+  editorStats.forEach((s,i)=>{
+    const plus=document.getElementById('sr-plus-'+i),minus=document.getElementById('sr-minus-'+i);
+    if(plus)plus.disabled=rem<=0;
+    if(minus)minus.disabled=(parseInt(s.value)||0)<=0;
+  });
+}
+function changeStatVal(i,d){if(d>0&&getRemaining()<=0)return;editorStats[i].value=Math.max(0,(parseInt(editorStats[i].value)||0)+d);document.getElementById('sr-num-'+i).textContent=editorStats[i].value;updatePoolUI();}
+function updateStatName(i,v){editorStats[i].name=v;}
+function onPoolInput(v){editorPool=Math.max(1,parseInt(v)||1);updatePoolUI();}
+function statRowHTML(i){
+  const s=editorStats[i];
+  return `<div class="stat-row" id="sr-${i}"><input class="sr-name" type="text" placeholder="능력치 이름" value="${s.name||''}" oninput="updateStatName(${i},this.value)"/><div class="sr-divider"></div><div class="sr-stepper"><button class="sr-btn" id="sr-minus-${i}" onclick="changeStatVal(${i},-1)">−</button><span class="sr-num" id="sr-num-${i}">${s.value||0}</span><button class="sr-btn" id="sr-plus-${i}" onclick="changeStatVal(${i},1)">+</button></div><div class="sr-divider"></div><button class="sr-del" onclick="removeStat(${i})">✕</button></div>`;
+}
+function rerenderStats(){document.getElementById('e-stat-rows').innerHTML=editorStats.map((_,i)=>statRowHTML(i)).join('');updatePoolUI();}
+function addStat(){editorStats.push({name:'',value:0});rerenderStats();}
+function removeStat(i){editorStats.splice(i,1);rerenderStats();}
+
+function openEditor(id){
+  editingId=id;
+  const char=id?characters.find(c=>c.id===id):null;
+  editorPool=char?(char.pool||20):20;
+  editorStats=char?char.stats.map(s=>({name:s.name,value:parseInt(s.value)||0})):[{name:'힘',value:0},{name:'민첩',value:0},{name:'지능',value:0},{name:'체력',value:0}];
+  document.getElementById('editor-title').textContent=id?'EDIT CHARACTER':'NEW CHARACTER';
+  document.getElementById('editor-body').innerHTML=`
+    <div class="field-group"><div class="field-label">이름</div><input class="field-input" id="e-name" type="text" placeholder="캐릭터 이름" value="${char?char.name:''}"/></div>
+    <div class="field-group"><div class="field-label">직업 / 역할</div><input class="field-input" id="e-cls" type="text" placeholder="전사, 마법사, 도적..." value="${char?char.cls:''}"/></div>
+    <div class="pool-bar-wrap">
+      <div class="pool-bar-top">
+        <div class="pool-bar-info"><div class="pool-bar-label">포인트 사용량</div><div class="pool-bar-nums"><span class="pool-used-n" id="e-pool-used">0</span><span class="pool-sep">/</span><span class="pool-total-n" id="e-pool-total">${editorPool}</span>&nbsp;·&nbsp;<span class="pool-rem ok" id="e-pool-rem">+${editorPool} 남음</span></div></div>
+        <div class="pool-max-ctrl"><span class="pool-max-label">최대</span><input class="pool-max-input" type="number" value="${editorPool}" min="1" oninput="onPoolInput(this.value)"/></div>
+      </div>
+      <div class="pool-track"><div class="pool-fill" id="e-pool-fill" style="width:0%"></div></div>
+    </div>
+    <div class="over-msg" id="e-over-msg">포인트 합계가 최대치를 초과했어요!</div>
+    <div class="field-label" style="margin-bottom:8px">능력치</div>
+    <div class="stat-rows" id="e-stat-rows">${editorStats.map((_,i)=>statRowHTML(i)).join('')}</div>
+    <button class="add-stat-btn" onclick="addStat()">+ 항목 추가</button>
+    <div class="field-group"><div class="field-label">메모</div><textarea class="field-input" id="e-notes" placeholder="특기, 장비, 배경 스토리...">${char?char.notes:''}</textarea></div>
+  `;
+  document.getElementById('editor-footer').innerHTML=`
+    ${id?`<button class="btn-delete" onclick="deleteChar('${id}')">삭제</button>`:''}
+    <button class="btn-cancel" onclick="closeEditor()">취소</button>
+    <button class="btn-save" onclick="saveChar()">저장</button>
+  `;
+  document.getElementById('editor-sheet').classList.add('open');
+  setTimeout(()=>updatePoolUI(),0);
+}
+function closeEditor(){document.getElementById('editor-sheet').classList.remove('open');}
+function saveChar(){
+  const name=document.getElementById('e-name').value.trim();
+  if(!name){alert('이름을 입력해주세요');return;}
+  if(getRemaining()<0){alert('포인트 합계가 최대치를 초과했어요!');return;}
+  const cls=document.getElementById('e-cls').value.trim();
+  const notes=document.getElementById('e-notes').value.trim();
+  const stats=editorStats.filter(s=>s.name.trim());
+  const char={id:editingId||Date.now().toString(),name,cls,notes,pool:editorPool,stats};
+  if(editingId){const i=characters.findIndex(c=>c.id===editingId);if(i>-1)characters[i]=char;}
+  else characters.push(char);
+  saveChars();closeEditor();renderChars();
+}
+function deleteChar(id){
+  if(!confirm('정말 삭제할까요?'))return;
+  characters=characters.filter(c=>c.id!==id);
+  saveChars();closeEditor();renderChars();
+}
+
+// ── EVENT ──
+function openEvent(id){
+  evCharId=id; evStatIdx=null; evAmount=1; evType='dmg';
+  renderEventSheet();
+  document.getElementById('event-sheet').classList.add('open');
+}
+function closeEvent(){document.getElementById('event-sheet').classList.remove('open');}
+
+function setEvType(t){
+  evType=t; evStatIdx=null;
+  if(t==='dmg'&&evAmount>0)evAmount=-Math.abs(evAmount);
+  if(t==='buff'&&evAmount<0)evAmount=Math.abs(evAmount);
+  renderEventSheet();
+}
+
+function setEvStat(i){evStatIdx=i;renderEventSheet();}
+
+function changeEvAmount(d){
+  evAmount+=d;
+  if(evType==='dmg'&&evAmount>0)evAmount=0;
+  if(evType==='buff'&&evAmount<0)evAmount=0;
+  renderEventSheet();
+}
+
+function setEvPreset(v){evAmount=v;renderEventSheet();}
+
+function renderEventSheet(){
+  const char=characters.find(c=>c.id===evCharId);
+  if(!char)return;
+  const typeMap={
+    dmg:{label:'⚔ 피해',cls:'sel-dmg'},
+    buff:{label:'✨ 버프',cls:'sel-buff'},
+    debuff:{label:'🌀 디버프',cls:'sel-debuff'},
+    custom:{label:'✏ 직접',cls:'sel-custom'}
+  };
+  const charLog=eventLog.filter(l=>l.charId===evCharId).slice(0,8);
+
+  const statItems=char.stats.map((s,i)=>{
+    const cur=parseInt(s.value)||0;
+    const after=cur+evAmount;
+    const afterCls=evAmount>0?'pos':evAmount<0?'neg':'neut';
+    const afterStr=evAmount===0?`${cur}`:evAmount>0?`${cur} → ${after}`:`${cur} → ${after}`;
+    return `<div class="ev-stat-item${evStatIdx===i?' selected':''}" onclick="setEvStat(${i})">
+      <span class="ev-stat-name">${s.name||'—'}</span>
+      <span class="ev-stat-cur">${cur}pt</span>
+      <span class="ev-stat-after ${afterCls}">${afterStr}</span>
+    </div>`;
+  }).join('');
+
+  const amtCls=evAmount>0?'pos':evAmount<0?'neg':'zero';
+  const amtStr=evAmount>0?'+'+evAmount:evAmount===0?'0':''+evAmount;
+
+  const logHtml=charLog.length?charLog.map(l=>{
+    const vc=l.delta>0?'pos':l.delta<0?'neg':'neut';
+    const ds=l.delta>0?'+'+l.delta:''+l.delta;
+    return `<div class="ev-log-item"><span class="ev-log-desc">${l.statName} · ${l.typeName}</span><span class="ev-log-val ${vc}">${ds}</span></div>`;
+  }).join(''):'<div style="font-size:12px;color:var(--text3);padding:6px 0">이벤트 기록이 없어요</div>';
+
+  document.getElementById('event-body').innerHTML=`
+    <div class="ev-char-info">
+      <div class="ev-avatar">${char.name.slice(0,2)}</div>
+      <div><div class="ev-name">${char.name}</div><div class="ev-cls">${char.cls||'직업 없음'}</div></div>
+    </div>
+
+    <div class="field-label" style="margin-bottom:8px">이벤트 유형</div>
+    <div class="ev-type-row">
+      ${Object.entries(typeMap).map(([k,v])=>`<button class="ev-type-btn ${evType===k?v.cls:''}" onclick="setEvType('${k}')">${v.label}</button>`).join('')}
+    </div>
+
+    <div class="field-label" style="margin-bottom:8px">적용할 능력치</div>
+    <div class="ev-stat-list">${statItems}</div>
+
+    <div class="ev-amount-wrap">
+      <div class="ev-amount-label">변화량</div>
+      <div class="ev-presets">
+        ${evType==='dmg'?'<button class="ev-preset dmg" onclick="setEvPreset(-1)">-1</button><button class="ev-preset dmg" onclick="setEvPreset(-2)">-2</button><button class="ev-preset dmg" onclick="setEvPreset(-3)">-3</button><button class="ev-preset dmg" onclick="setEvPreset(-5)">-5</button>':''}
+        ${evType==='buff'?'<button class="ev-preset buff" onclick="setEvPreset(1)">+1</button><button class="ev-preset buff" onclick="setEvPreset(2)">+2</button><button class="ev-preset buff" onclick="setEvPreset(3)">+3</button><button class="ev-preset buff" onclick="setEvPreset(5)">+5</button>':''}
+        ${evType==='debuff'?'<button class="ev-preset dmg" onclick="setEvPreset(-1)">-1</button><button class="ev-preset dmg" onclick="setEvPreset(-2)">-2</button>':''}
+        ${evType==='custom'?'':''}
+      </div>
+      <div class="ev-amount-stepper">
+        <button class="ev-step-btn" onclick="changeEvAmount(-1)">−</button>
+        <span class="ev-amount-val ${amtCls}">${amtStr}</span>
+        <button class="ev-step-btn" onclick="changeEvAmount(1)">+</button>
+      </div>
+    </div>
+
+    <div class="ev-log">
+      <div class="ev-log-title">최근 이벤트</div>
+      <div class="ev-log-list">${logHtml}</div>
+    </div>
+  `;
+
+  document.getElementById('event-footer').innerHTML=`
+    <button class="btn-cancel" onclick="closeEvent()">취소</button>
+    <button class="btn-save" onclick="applyEvent()" style="${evStatIdx===null?'opacity:.4;pointer-events:none':''}">적용</button>
+  `;
+}
+
+function applyEvent(){
+  if(evStatIdx===null)return;
+  const char=characters.find(c=>c.id===evCharId);
+  if(!char)return;
+  const stat=char.stats[evStatIdx];
+  const before=parseInt(stat.value)||0;
+  stat.value=Math.max(0,before+evAmount);
+  const typeNames={dmg:'피해',buff:'버프',debuff:'디버프',custom:'직접'};
+  eventLog.unshift({charId:evCharId,charName:char.name,statName:stat.name,delta:evAmount,typeName:typeNames[evType]||'',ts:Date.now()});
+  if(eventLog.length>100)eventLog.pop();
+  saveChars();saveLog();
+  if(navigator.vibrate)navigator.vibrate(evAmount<0?[40,20,40]:30);
+  // flash the stat
+  evStatIdx=null;
+  renderEventSheet();
+  renderChars();
+}
+
+// Init
+renderChars();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
